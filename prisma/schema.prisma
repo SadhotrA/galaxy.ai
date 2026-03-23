@@ -1,0 +1,74 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String      @id @default(cuid())
+  clerkId   String      @unique
+  email     String?
+  name      String?
+  workflows Workflow[]
+  runs      WorkflowRun[]
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+}
+
+model Workflow {
+  id          String        @id @default(cuid())
+  userId      String
+  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name        String        @default("Untitled Workflow")
+  description String?
+  nodes       Json
+  edges       Json
+  runs        WorkflowRun[]
+  isPublic    Boolean       @default(false)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+}
+
+model WorkflowRun {
+  id          String          @id @default(cuid())
+  workflowId  String
+  workflow    Workflow        @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status      RunStatus       @default(PENDING)
+  scope       ExecutionScope  @default(FULL)
+  duration    Int?
+  startedAt   DateTime        @default(now())
+  completedAt DateTime?
+  nodeLogs    NodeLog[]
+}
+
+model NodeLog {
+  id           String      @id @default(cuid())
+  runId        String
+  run          WorkflowRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+  nodeId       String
+  nodeType     String
+  status       RunStatus   @default(PENDING)
+  inputs       Json?
+  outputs      Json?
+  error        String?
+  executionTime Int?
+  createdAt    DateTime    @default(now())
+}
+
+enum RunStatus {
+  PENDING
+  RUNNING
+  SUCCESS
+  FAILED
+}
+
+enum ExecutionScope {
+  FULL
+  SINGLE
+  PARTIAL
+}
